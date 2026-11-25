@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from src.authentication import AuthenticatedUserDependency
+from src.authorization import AuthenticatedUserDependency
 from src.database import DbSession
 from src.schemas.shirt_sizes import ShirtSizeOut
 from src.services.shirt_size import get_shirt_sizes

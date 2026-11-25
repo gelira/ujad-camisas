@@ -37,4 +37,4 @@ async def get_current_user(
 
 AuthenticatedUserDependency = Depends(get_current_user)
 
-CurrentUser = Annotated[User, AuthenticatedUserDependency]
+AuthenticatedUser = Annotated[User, AuthenticatedUserDependency]

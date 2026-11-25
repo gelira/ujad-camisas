@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, status
 
-from src.authentication import CurrentUser
+from src.authorization import AuthenticatedUser
 from src.database import DbSession
 from src.schemas.auth import (
     GenerateAuthCodeIn, GenerateAuthCodeOut, VerifyAuthCodeIn, VerifyAuthCodeOut, UserInfoOut
@@ -55,5 +55,5 @@ async def verify_auth_code(session: DbSession, body: VerifyAuthCodeIn):
 
 
 @router.get("/me", response_model=UserInfoOut)
-async def get_user_info(user: CurrentUser):
+async def get_user_info(user: AuthenticatedUser):
     return user
