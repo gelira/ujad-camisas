@@ -1,7 +1,7 @@
 
 import uuid
 from datetime import datetime
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 
 class GenerateAuthCodeIn(BaseModel):
@@ -9,6 +9,8 @@ class GenerateAuthCodeIn(BaseModel):
 
 
 class GenerateAuthCodeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     uid: uuid.UUID
     expired_at: datetime
 
@@ -23,5 +25,7 @@ class VerifyAuthCodeOut(BaseModel):
 
 
 class UserInfoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     name: str
     email: str
