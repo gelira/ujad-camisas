@@ -11,6 +11,7 @@ from sqlalchemy import (
     Uuid,
     func,
 )
+from sqlalchemy.ext.associationproxy import AssociationProxy, association_proxy
 from sqlalchemy.orm import (
     DeclarativeBase,
     Mapped,
@@ -41,6 +42,12 @@ class User(Base):
 
     auth_codes: Mapped[list["AuthCode"]] = relationship(back_populates="user")
     user_sections: Mapped[list["UserSection"]] = relationship(back_populates="user")
+
+    sections: AssociationProxy[list["Section"]] = association_proxy(
+        "user_sections",
+        "section",
+        creator=lambda section: UserSection(section=section),
+    )
 
 
 class AuthCode(Base):
@@ -110,6 +117,12 @@ class Section(Base):
     field: Mapped["Field"] = relationship(back_populates="sections")
     user_sections: Mapped[list["UserSection"]] = relationship(back_populates="section")
     shirts: Mapped[list["Shirt"]] = relationship(back_populates="section")
+
+    users: AssociationProxy[list["User"]] = association_proxy(
+        "user_sections",
+        "user",
+        creator=lambda user: UserSection(user=user),
+    )
 
 
 class UserSection(Base):

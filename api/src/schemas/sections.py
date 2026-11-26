@@ -1,5 +1,8 @@
 import uuid
+
 from pydantic import AliasPath, BaseModel, ConfigDict, Field
+
+from .auth import UserOut
 
 
 class SectionOut(BaseModel):
@@ -10,3 +13,7 @@ class SectionOut(BaseModel):
     field_name: str = Field(
         validation_alias=AliasPath("field", "name")
     )
+
+
+class SectionDetailsOut(SectionOut):
+    users: list[UserOut]

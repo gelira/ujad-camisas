@@ -1,15 +1,16 @@
+import uuid
+
 from sqlalchemy import select
-from sqlalchemy.orm import contains_eager
+from sqlalchemy.orm import contains_eager, selectinload
 
 from src.database import DbSession
 from src.models import Field, Section, UserSection
 
 
-async def get_sections_by_user_id(
+def _query_section(
         *,
-        session: DbSession,
         user_id: int | None = None
-) -> list[Section]:
+):
     statement = (
         select(Section)
         .join(Section.field)
@@ -22,6 +23,35 @@ async def get_sections_by_user_id(
             UserSection.user_id == user_id
         )
 
+    return statement
+
+
+async def get_sections_by_user_id(
+        *,
+        session: DbSession,
+        user_id: int | None = None
+) -> list[Section]:
+    statement = _query_section(user_id=user_id)
+
     result = await session.execute(statement)
 
     return result.scalars().all()
+
+
+async def get_section_and_users_by_uid(
+    *,
+    session: DbSession,
+    uid: uuid.UUID,
+    user_id: int | None = None,
+) -> Section | None:
+    statement = (
+        _query_section(user_id=user_id)
+        .where(Section.uid == uid)
+        .options(
+            selectinload(Section.user_sections).selectinload(UserSection.user)
+        )
+    )
+
+    result = await session.execute(statement)
+
+    return result.scalar_one_or_none()
