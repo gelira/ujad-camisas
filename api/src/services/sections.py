@@ -1,7 +1,7 @@
 import uuid
 
 from sqlalchemy import select
-from sqlalchemy.orm import contains_eager, selectinload
+from sqlalchemy.orm import contains_eager, joinedload
 
 from src.database import DbSession
 from src.models import Field, Section, UserSection
@@ -48,10 +48,10 @@ async def get_section_and_users_by_uid(
         _query_section(user_id=user_id)
         .where(Section.uid == uid)
         .options(
-            selectinload(Section.user_sections).selectinload(UserSection.user)
+            joinedload(Section.user_sections).joinedload(UserSection.user)
         )
     )
 
     result = await session.execute(statement)
 
-    return result.scalar_one_or_none()
+    return result.unique().scalar_one_or_none()

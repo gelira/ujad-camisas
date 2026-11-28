@@ -17,3 +17,7 @@ class SectionOut(BaseModel):
 
 class SectionDetailsOut(SectionOut):
     users: list[UserOut]
+
+
+class SectionUsersIn(BaseModel):
+    user_ids: list[int]

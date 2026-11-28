@@ -35,6 +35,23 @@ async def get_current_user(
     return user
 
 
+async def get_current_admin_user(
+    session: DbSession,
+    credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer_scheme)],
+) -> User:
+    user = await get_current_user(session, credentials)
+
+    if not user.admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Access denied",
+        )
+
+    return user
+
+
 AuthenticatedUserDependency = Depends(get_current_user)
+AdminUserDependency = Depends(get_current_admin_user)
 
 AuthenticatedUser = Annotated[User, AuthenticatedUserDependency]
+AdminUser = Annotated[User, AdminUserDependency]
