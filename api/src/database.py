@@ -9,10 +9,11 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql+asyncpg://postgres:abc123@localhost:5432/teste",
-)
+from src.utils import load_env
+
+load_env()
+
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 DB_ECHO = bool(os.getenv("DB_ECHO")) or True
 DB_POOL_SIZE = int(os.getenv("DB_POOL_SIZE", "10"))
