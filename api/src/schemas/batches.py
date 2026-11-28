@@ -32,3 +32,7 @@ class BatchOut(BatchIn):
             self.manually_open
             or self.start_date <= now <= self.end_date
         )
+
+
+class BatchUpdateIn(BatchIn):
+    manually_open: bool

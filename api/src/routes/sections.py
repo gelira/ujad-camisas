@@ -27,18 +27,18 @@ async def list_sections(
     return await get_sections_by_user_id(session=session, user_id=user_id)
 
 
-@router.get("/sections/{section_id}", response_model=SectionDetailsOut)
+@router.get("/sections/{uid}", response_model=SectionDetailsOut)
 async def retrive_section(
     session: DbSession,
     user: AuthenticatedUser,
-    section_id: uuid.UUID
+    uid: uuid.UUID
 ):
     user_id = None if user.admin else user.id
 
     section = await get_section_and_users_by_uid(
         session=session,
         user_id=user_id,
-        uid=section_id
+        uid=uid
     )
 
     if section is None:
@@ -87,18 +87,18 @@ async def set_section_users(
 
 
 @router.delete(
-        "/sections/{section_id}/users/{user_id}",
+        "/sections/{uid}/users/{user_id}",
         dependencies=[AdminUserDependency],
         response_model=None
 )
 async def delete_section_user(
     session: DbSession,
-    section_id: uuid.UUID,
+    uid: uuid.UUID,
     user_id: int
 ):
     section = await get_section_and_users_by_uid(
         session=session,
-        uid=section_id
+        uid=uid
     )
 
     if section is None:
