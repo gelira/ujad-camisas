@@ -7,6 +7,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    MetaData,
     String,
     Uuid,
     func,
@@ -19,8 +20,19 @@ from sqlalchemy.orm import (
     relationship,
 )
 
+
+NAMING_CONVENTION: dict[str, str] = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
 class Base(DeclarativeBase):
-    pass
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
 
 class User(Base):
     __tablename__ = "users"
@@ -57,7 +69,9 @@ class AuthCode(Base):
     uid: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), unique=True, default=uuid.uuid4, nullable=False
     )
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
     code: Mapped[str] = mapped_column(String(255), nullable=False)
     active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     expired_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
@@ -102,7 +116,9 @@ class Section(Base):
     uid: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), unique=True, default=uuid.uuid4, nullable=False
     )
-    field_id: Mapped[int] = mapped_column(ForeignKey("fields.id"), nullable=False, index=True)
+    field_id: Mapped[int] = mapped_column(
+        ForeignKey("fields.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -129,8 +145,12 @@ class UserSection(Base):
     __tablename__ = "user_sections"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
-    section_id: Mapped[int] = mapped_column(ForeignKey("sections.id"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    section_id: Mapped[int] = mapped_column(
+        ForeignKey("sections.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
@@ -214,13 +234,17 @@ class Shirt(Base):
     uid: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), unique=True, default=uuid.uuid4, nullable=False
     )
-    section_id: Mapped[int] = mapped_column(ForeignKey("sections.id"), nullable=False, index=True)
-    batch_id: Mapped[int] = mapped_column(ForeignKey("batches.id"), nullable=False, index=True)
+    section_id: Mapped[int] = mapped_column(
+        ForeignKey("sections.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    batch_id: Mapped[int] = mapped_column(
+        ForeignKey("batches.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
     shirt_design_id: Mapped[int] = mapped_column(
-        ForeignKey("shirt_designs.id"), nullable=False, index=True
+        ForeignKey("shirt_designs.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     shirt_size_id: Mapped[int] = mapped_column(
-        ForeignKey("shirt_sizes.id"), nullable=False, index=True
+        ForeignKey("shirt_sizes.id", ondelete="RESTRICT"), nullable=False, index=True
     )
     person_name: Mapped[str] = mapped_column(String(255), nullable=False)
     shirt_design_description: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -251,7 +275,9 @@ class Transaction(Base):
     uid: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True), unique=True, default=uuid.uuid4, nullable=False
     )
-    shirt_id: Mapped[int] = mapped_column(ForeignKey("shirts.id"), nullable=False, index=True)
+    shirt_id: Mapped[int] = mapped_column(
+        ForeignKey("shirts.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
     source: Mapped[str] = mapped_column(String(255), nullable=False)
     value_in_cents: Mapped[int] = mapped_column(Integer, nullable=False)
     paid: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
