@@ -26,3 +26,11 @@ class ShirtOut(BaseModel):
     shirt_size_description: str
     value_in_cents: int
     paid_amount_in_cents: int
+
+
+class ShirtUpdateIn(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    shirt_design_id: uuid.UUID
+    shirt_size_id: uuid.UUID
+    person_name: str
