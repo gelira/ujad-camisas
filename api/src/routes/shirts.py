@@ -1,12 +1,13 @@
 import uuid
 
 from fastapi import APIRouter, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 
 from src.authorization import AuthenticatedUser
 from src.database import DbSession
 from src.models import Shirt
 from src.schemas.shirts import ShirtIn, ShirtOut, ShirtUpdateIn
-from src.services.batches import get_batch_by_uid
+from src.services.batches import get_batch_by_uid, check_open_batch
 from src.services.sections import get_section_by_uid
 from src.services.shirt_design import get_shirt_design_by_uid_or_404
 from src.services.shirt_size import get_shirt_size_by_uid_or_404
@@ -140,3 +141,43 @@ async def update_shirt(
 
     return shirt
 
+
+@router.delete(
+        "/shirts/{uid}",
+        response_model=None,
+        status_code=status.HTTP_204_NO_CONTENT
+)
+async def delete_shirt(
+    session: DbSession,
+    user: AuthenticatedUser,
+    uid: uuid.UUID
+):
+    shirt = await get_shirt_by_uid(
+        session=session,
+        uid=uid,
+        user_id=None if user.admin else user.id
+    )
+
+    if shirt is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Shirt not found or you don't access to it"
+        )
+
+    if not check_open_batch(shirt.batch):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Batch closed"
+        )
+
+    try:
+        await session.delete(shirt)
+        await session.flush()
+
+    except IntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You can not delete this shirt"
+        )
+
+    return shirt
