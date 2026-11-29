@@ -113,6 +113,12 @@ async def update_shirt(
             detail="Shirt not found or you don't access to it"
         )
 
+    if not check_open_batch(shirt.batch):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Batch closed"
+        )
+
     shirt_size = await get_shirt_size_by_uid_or_404(
         session=session,
         uid=body.shirt_size_id

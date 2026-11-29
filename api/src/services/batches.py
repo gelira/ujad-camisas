@@ -41,3 +41,11 @@ async def get_batch_by_uid(
     result = await session.execute(statement)
 
     return result.scalar_one_or_none()
+
+
+def check_open_batch(batch: Batch) -> bool:
+    now = datetime.now(timezone.utc)
+
+    return batch.manually_open or (
+        batch.start_date <= now <= batch.end_date
+    )
