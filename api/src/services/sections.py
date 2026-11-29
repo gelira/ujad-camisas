@@ -5,7 +5,7 @@ from sqlalchemy.orm import contains_eager, joinedload
 
 from src.database import DbSession
 from src.models import Field, Section, UserSection
-3
+
 
 def _query_section(
         *,

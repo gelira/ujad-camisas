@@ -1,4 +1,4 @@
-from typing import Annotated
+import uuid
 
 from fastapi import APIRouter, HTTPException, status
 
@@ -10,9 +10,44 @@ from src.services.batches import get_batch_by_uid
 from src.services.sections import get_section_by_uid
 from src.services.shirt_design import get_shirt_design_by_uid
 from src.services.shirt_size import get_shirt_size_by_uid
+from src.services.shirts import get_shirts_by_batch_id_and_section_id
 
 
 router = APIRouter(tags=["Shirts"])
+
+
+@router.get("/shirts", response_model=list[ShirtOut])
+async def create_shirt(
+    session: DbSession,
+    user: AuthenticatedUser,
+    batch_id: uuid.UUID,
+    section_id: uuid.UUID
+):
+    batch = await get_batch_by_uid(session=session, uid=batch_id)
+
+    if batch is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Batch not found or not opened"
+        )
+
+    section = await get_section_by_uid(
+        session=session,
+        uid=section_id,
+        user_id=None if user.admin else user.id
+    )
+
+    if section is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Section not found or you don't access to it"
+        )
+
+    return await get_shirts_by_batch_id_and_section_id(
+        session=session,
+        batch_id=batch.id,
+        section_id=section.id
+    )
 
 
 @router.post(
