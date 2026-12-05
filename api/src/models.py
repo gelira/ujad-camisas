@@ -280,7 +280,7 @@ class Transaction(Base):
     )
     source: Mapped[str] = mapped_column(String(255), nullable=False)
     value_in_cents: Mapped[int] = mapped_column(Integer, nullable=False)
-    paid: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    status: Mapped[str] = mapped_column(String(255), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
