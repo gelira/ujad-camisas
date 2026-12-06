@@ -58,6 +58,21 @@ async def create_transaction(
     return transaction
 
 
+@router.get(
+        "/transactions/{uid}",
+        response_model=TransactionOut,
+)
+async def retrive_transaction(
+    session: DbSession,
+    uid: uuid.UUID
+):
+    return await get_transaction_by_uid_or_404(
+        session=session,
+        user_id=None,
+        uid=uid
+    )
+
+
 @router.delete(
         "/transactions/{uid}",
         response_model=TransactionOut,
