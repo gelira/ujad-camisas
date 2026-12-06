@@ -1,13 +1,13 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 
 from src.authorization import AuthenticatedUser
 from src.database import DbSession
 from src.models import Transaction
 from src.schemas.transactions import (
-    TransactionIn, TransactionOut, TransactionStatus, TransactionQuery
+    TransactionIn, TransactionOut, TransactionStatus, TransactionQuery, TransactionWebhookIn
 )
 from src.services.shirts import get_shirt_by_uid_or_404, update_paid_amound
 from src.services.transactions import (
@@ -120,3 +120,28 @@ async def cancel_transaction(
     transaction.status = "canceled"
 
     return transaction
+
+@router.post(
+        "/transactions/webhook",
+        response_model=None
+)
+async def webhook_transaction(
+    session: DbSession,
+    body: TransactionWebhookIn
+):
+    transaction = await get_transaction_by_uid_or_404(
+        session=session,
+        user_id=None,
+        uid=body.uid
+    )
+
+    if transaction.status == "pending":
+        transaction.status = "success"
+
+        await update_paid_amound(
+            session=session,
+            shirt_id=transaction.shirt_id,
+            value_in_cents=transaction.value_in_cents
+        )
+
+    return Response()

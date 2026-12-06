@@ -20,6 +20,12 @@ class TransactionIn(BaseModel):
     value_in_cents: int = Field(ge=100)
 
 
+class TransactionWebhookIn(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    uid: uuid.UUID
+
+
 class TransactionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
