@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .shirts import ShirtShortOut
 
@@ -31,3 +31,14 @@ class TransactionOut(BaseModel):
     updated_at: datetime
     expired_at: datetime | None
     shirt: ShirtShortOut
+
+
+class TransactionQuery(BaseModel):
+    section_id: uuid.UUID | None = None
+    shirt_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def check_at_least_one(self):
+        if not self.section_id and not self.shirt_id:
+            raise ValueError("You need to query by section_id or shirt_id")
+        return self

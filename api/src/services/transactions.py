@@ -40,3 +40,36 @@ async def get_transaction_by_uid_or_404(
         )
 
     return transaction
+
+
+async def get_transactions_by_shirt_id_or_section_id(
+        *,
+        session: DbSession,
+        shirt_id: uuid.UUID | None = None,
+        section_id: uuid.UUID | None = None,
+        user_id: int | None = None
+):
+    statement = (
+        select(Transaction)
+        .options(joinedload(Transaction.shirt))
+        .join(Shirt)
+        .join(Section)
+        .order_by(Transaction.created_at.desc())
+    )
+
+    if user_id is not None:
+        statement = (
+            statement
+            .join(UserSection)
+            .where(UserSection.user_id == user_id)
+        )
+
+    if shirt_id is not None:
+        statement = statement.where(Shirt.uid == shirt_id)
+
+    elif section_id is not None:
+        statement = statement.where(Section.uid == section_id)
+
+    result = await session.execute(statement)
+
+    return result.scalars().all()

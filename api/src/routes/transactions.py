@@ -1,16 +1,38 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 
 from src.authorization import AuthenticatedUser
 from src.database import DbSession
 from src.models import Transaction
-from src.schemas.transactions import TransactionIn, TransactionOut, TransactionStatus
+from src.schemas.transactions import (
+    TransactionIn, TransactionOut, TransactionStatus, TransactionQuery
+)
 from src.services.shirts import get_shirt_by_uid_or_404, update_paid_amound
-from src.services.transactions import get_transaction_by_uid_or_404
+from src.services.transactions import (
+    get_transaction_by_uid_or_404, get_transactions_by_shirt_id_or_section_id
+)
 
 
 router = APIRouter(tags=["Transactions"])
+
+
+@router.get(
+        "/transactions",
+        response_model=list[TransactionOut],
+)
+async def retrive_transaction(
+    session: DbSession,
+    user: AuthenticatedUser,
+    query: Annotated[TransactionQuery, Query()]
+):
+    return await get_transactions_by_shirt_id_or_section_id(
+        session=session,
+        user_id=None if user.admin else user.id,
+        section_id=query.section_id,
+        shirt_id=query.shirt_id
+    )
 
 
 @router.post(
