@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import APIRouter, HTTPException, status
 
 from src.authorization import AuthenticatedUser
@@ -5,6 +7,7 @@ from src.database import DbSession
 from src.models import Transaction
 from src.schemas.transactions import TransactionIn, TransactionOut, TransactionStatus
 from src.services.shirts import get_shirt_by_uid_or_404, update_paid_amound
+from src.services.transactions import get_transaction_by_uid_or_404
 
 
 router = APIRouter(tags=["Transactions"])
@@ -51,5 +54,32 @@ async def create_transaction(
             shirt_id=shirt.id,
             value_in_cents=body.value_in_cents
         )
+
+    return transaction
+
+
+@router.delete(
+        "/transactions/{uid}",
+        response_model=TransactionOut,
+)
+async def cancel_transaction(
+    session: DbSession,
+    user: AuthenticatedUser,
+    uid: uuid.UUID
+):
+    transaction = await get_transaction_by_uid_or_404(
+        session=session,
+        uid=uid,
+        user_id=None if user.admin else user.id
+    )
+
+    if transaction.status == "success":
+        await update_paid_amound(
+            session=session,
+            shirt_id=transaction.shirt_id,
+            value_in_cents=-transaction.value_in_cents
+        )
+
+    transaction.status = "canceled"
 
     return transaction
