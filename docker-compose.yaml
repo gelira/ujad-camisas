@@ -45,6 +45,12 @@ services:
     depends_on:
       - db
 
+  redis:
+    image: redis:alpine
+    container_name: redis_server
+    ports:
+      - "6379:6379"
+
 volumes:
   # db-server-volume:
   db_data:
