@@ -1,7 +1,9 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, Response, status
+from fastapi import APIRouter, HTTPException, Query, Request, Response, status
+from fastapi.sse import EventSourceResponse, ServerSentEvent
+from redis.asyncio.client import PubSub
 
 from src.authorization import AuthenticatedUser
 from src.database import DbSession
@@ -9,6 +11,7 @@ from src.models import Transaction
 from src.schemas.transactions import (
     TransactionIn, TransactionOut, TransactionStatus, TransactionQuery, TransactionWebhookIn
 )
+from src.services.redis_client import RedisDependency
 from src.services.shirts import get_shirt_by_uid_or_404, update_paid_amound
 from src.services.transactions import (
     get_transaction_by_uid_or_404, get_transactions_by_shirt_id_or_section_id
@@ -88,11 +91,7 @@ async def retrive_transaction(
     session: DbSession,
     uid: uuid.UUID
 ):
-    return await get_transaction_by_uid_or_404(
-        session=session,
-        user_id=None,
-        uid=uid
-    )
+    return await get_transaction_by_uid_or_404(session=session, uid=uid)
 
 
 @router.delete(
@@ -121,13 +120,15 @@ async def cancel_transaction(
 
     return transaction
 
+
 @router.post(
         "/transactions/webhook",
         response_model=None
 )
 async def webhook_transaction(
     session: DbSession,
-    body: TransactionWebhookIn
+    body: TransactionWebhookIn,
+    redis_client: RedisDependency
 ):
     transaction = await get_transaction_by_uid_or_404(
         session=session,
@@ -144,4 +145,55 @@ async def webhook_transaction(
             value_in_cents=transaction.value_in_cents
         )
 
+        await redis_client.publish(f"channel:pubsub:{body.uid}", "success")
+
     return Response()
+
+
+@router.get(
+        "/transactions/{uid}/stream",
+        response_class=EventSourceResponse
+)
+async def stream_transaction(
+    session: DbSession,
+    uid: uuid.UUID,
+    request: Request,
+    redis_client: RedisDependency
+):
+    pubsub: PubSub | None = None
+
+    channel_name = f"channel:pubsub:{uid}"
+
+    try:
+        transaction = await get_transaction_by_uid_or_404(session=session, uid=uid)
+
+        if transaction.status == "pending":
+            pubsub = redis_client.pubsub()
+
+            await pubsub.subscribe(channel_name)
+        
+            yield ServerSentEvent(event="connected", raw_data="")
+
+            while True:
+                if await request.is_disconnected():
+                    break
+        
+                message = await pubsub.get_message(
+                    ignore_subscribe_messages=True,
+                    timeout=1.0,
+                )
+        
+                if message and message["type"] == "message":
+                    payload = message["data"]
+        
+                    if payload == "success":
+                        yield ServerSentEvent(event="success", raw_data="")
+        
+                        break
+
+    finally:
+        yield ServerSentEvent(event="finished", raw_data="")
+
+        if pubsub is not None:
+            await pubsub.unsubscribe(channel_name)
+            await pubsub.aclose()
