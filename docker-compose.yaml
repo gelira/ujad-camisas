@@ -6,6 +6,8 @@ services:
     restart: always
     volumes:
       - db-server-volume:/data/db
+    ports:
+      - 127.0.0.1:27017:27017
 
   frontend:
     container_name: frontend
@@ -26,8 +28,6 @@ services:
     restart: always
     depends_on:
       - db-server
-    ports:
-      - 127.0.0.1:27017:27017
 
 volumes:
   db-server-volume:
