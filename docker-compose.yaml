@@ -26,6 +26,8 @@ services:
     restart: always
     depends_on:
       - db-server
+    ports:
+      - 127.0.0.1:27017:27017
 
 volumes:
   db-server-volume:
